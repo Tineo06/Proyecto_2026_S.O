@@ -1,14 +1,14 @@
-#define SIZE_BLOQUE 512
-#define MAX_INODOS 24
-#define MAX_FICHEROS 20
-#define MAX_BLOQUES_DATOS 96
-#define PRIM_BLOQUE_DATOS 4
-#define MAX_BLOQUES_PARTICION MAX_BLOQUES_DATOS+PRIM_BLOQUE_DATOS
+#define SIZE_BLOQUE 512  //Bytes que ocupa cada bloque.
+#define MAX_INODOS 24 //Número máximo de inodos.
+#define MAX_FICHEROS 20  //Número de entradas del directorio.
+#define MAX_BLOQUES_DATOS 96 //Bloques destinados a datos.
+#define PRIM_BLOQUE_DATOS 4 //Número del primer bloque de datos.
+#define MAX_BLOQUES_PARTICION MAX_BLOQUES_DATOS+PRIM_BLOQUE_DATOS //Número total de bloques.
   //superbloque + bytemap inodos y bytemap bloques + inodos + directorio
-#define MAX_NUMS_BLOQUE_INODO 7
-#define LEN_NFICH 17
-#define NULL_INODO 0xFFFF
-#define NULL_BLOQUE 0xFFFF
+#define MAX_NUMS_BLOQUE_INODO 7 //Bloques que puede referenciar un inodo.
+#define LEN_NFICH 17 //Espacio reservado para el nombre de un fichero.
+#define NULL_INODO 0xFFFF //Identificador de inodo no asignado.
+#define NULL_BLOQUE 0xFFFF //Identificador de bloque no asignado.
 
 /* Estructura del superbloque */
 typedef struct {
@@ -47,6 +47,6 @@ typedef struct {
 } EXT_ENTRADA_DIR;
 
 /* Bloque de datos */
-typedef struct{
+typedef struct{  //Cada elemento contiene un array de 512 bytes.
   unsigned char dato[SIZE_BLOQUE]; 	
 } EXT_DATOS;
