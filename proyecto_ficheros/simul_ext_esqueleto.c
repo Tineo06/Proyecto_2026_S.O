@@ -52,9 +52,24 @@ int main()
      }
 
      fent = fopen("particion.bin","r+b");
-     fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent);    
      
-     
+
+     //fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent); (antes)
+     if (fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent) != MAX_BLOQUES_PARTICION) {
+     printf("Error al leer la particion\n");
+     fclose(fent); //cierra el fichero abierto.
+     return 1;
+}
+
+//lo que hacemos es comprobar si hemos leído menos bloques de los necesarios
+
+
+    //esta funcion nos permite leer el contenido de un fichero
+     /*&datosfich	Dónde guardamos los datos leídos.
+     SIZE_BLOQUE	Tamaño de cada bloque (512 bytes).
+     MAX_BLOQUES_PARTICION	Número de bloques que queremos leer (100).
+     fent	Fichero del que leemos.
+     */
      memcpy(&ext_superblock,(EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
      memcpy(&directorio,(EXT_ENTRADA_DIR *)&datosfich[3], SIZE_BLOQUE);
      memcpy(&ext_bytemaps,(EXT_BLQ_INODOS *)&datosfich[1], SIZE_BLOQUE);
