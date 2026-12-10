@@ -46,7 +46,7 @@ int main()
      FILE *fent;
      
      // Lectura del fichero completo de una sola vez
-     if(fent = NULL){ // si no encuentra el fichero 
+     if(fent == NULL){ // si no encuentra el fichero 
          printf("Error al abrir el fichero"); // imprime que no puede abrirlo
          return 1; // esto termina el programa
      }
