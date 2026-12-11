@@ -195,3 +195,8 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
 
   return 0;
 }
+// Esta funcion si ponemos info nos mostrará la informacioón del superbloque
+void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup)// Nos permite acceder a un campo de una estructura mediante un puntero.
+{
+  printf("Bloque %u Bytes\n", psup->s_block_size); //%u Sirve para imprimir números enteros sin signo
+}
