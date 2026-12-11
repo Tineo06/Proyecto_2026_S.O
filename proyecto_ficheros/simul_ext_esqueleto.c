@@ -84,13 +84,19 @@ int main()
     do
     {
       printf(">> ");
-      fflush(stdout); // usamos stdout para mostrar las >> antes de leer el comando del usuario
+      fflush(stdout);                                      // usamos stdout para mostrar las >> antes de leer el comando del usuario
       if (fgets(comando, LONGITUD_COMANDO, stdin) == NULL) // hemos añadido una condicion nueva para cuando ocurra un error que el programa no intente procesar el comando
       {
         fclose(fent);
         return 1;
       }
     } while (ComprobarComando(comando, orden, argumento1, argumento2) != 0);
+    // Comprobamos si el usuario quiere terminar el programa.
+    if (strcmp(orden, "salir") == 0)
+    {
+      fclose(fent);
+      return 0;
+    }
     if (strcmp(orden, "dir") == 0)
     {
       Directorio(&directorio, &ext_blq_inodos);
@@ -115,53 +121,74 @@ int main()
   }
 }
 
-int ComprobarComando(char *strcomando, char *orden, //hacemos el cuerpo de la funcion para compronar que no escriba cosas raras en el comando como dejarlo en blanco
+int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la funcion para compronar que no escriba cosas raras en el comando como dejarlo en blanco
                      char *argumento1, char *argumento2)
 {
-    // Separamos el comando en la orden y sus argumentos.
-    int elementos = sscanf(strcomando, "%99s %99s %99s",
-                           orden, argumento1, argumento2);
+  // Separamos el comando en la orden y sus argumentos.
+  char sobrante[LONGITUD_COMANDO];
+  // Detectamos una cuarta palabra para rechazar argumentos sobrantes.
+  // por ejemplo info acepta, info hola rechaza
+  int elementos = sscanf(strcomando, "%99s %99s %99s %99s",
+                         orden, argumento1, argumento2, sobrante);
 
-    // Comprobamos si el usuario ha introducido alguna palabra.
-    if (elementos <= 0) {
-        printf("Introduce un comando valido\n");
-        return 1;
-    }
+  // Comprobamos si el usuario ha introducido alguna palabra.
+  if (elementos <= 0)
+  {
+    printf("Introduce un comando valido\n");
+    return 1;
+  }
 
-    if (strcmp(orden, "info") != 0 && //tambien comprobamos que el comando que pone el usuario sea uno de los comandos permitidos
-    strcmp(orden, "bytemaps") != 0 &&  //es lo mismo que poner en java orden.equals("bytemaps")
-    strcmp(orden, "dir") != 0 &&
-    strcmp(orden, "rename") != 0 &&
-    strcmp(orden, "remove") != 0 &&
-    strcmp(orden, "imprimir") != 0 &&
-    strcmp(orden, "copy") != 0 &&
-    strcmp(orden, "salir") != 0) {
+  if (strcmp(orden, "info") != 0 &&     // tambien comprobamos que el comando que pone el usuario sea uno de los comandos permitidos
+      strcmp(orden, "bytemaps") != 0 && // es lo mismo que poner en java orden.equals("bytemaps")
+      strcmp(orden, "dir") != 0 &&
+      strcmp(orden, "rename") != 0 &&
+      strcmp(orden, "remove") != 0 &&
+      strcmp(orden, "imprimir") != 0 &&
+      strcmp(orden, "copy") != 0 &&
+      strcmp(orden, "salir") != 0)
+  {
 
     printf("Comando no valido\n");
     return 1;
-}
+  }
 
-    // Comprobamos los comandos que no necesitan argumentos
-    if (strcmp(orden, "info") == 0 ||
-        strcmp(orden, "bytemaps") == 0 ||
-        strcmp(orden, "dir") == 0 ||
-        strcmp(orden, "salir") == 0) {
+  // Comprobamos los comandos que no necesitan argumentos
+  if (strcmp(orden, "info") == 0 ||
+      strcmp(orden, "bytemaps") == 0 ||
+      strcmp(orden, "dir") == 0 ||
+      strcmp(orden, "salir") == 0)
+  {
 
-    if (elementos != 1) {
-        printf("Este comando no necesita argumentos\n");
-        return 1;
+    if (elementos != 1)
+    {
+      printf("Este comando no necesita argumentos\n");
+      return 1;
     }
-}   
+  }
 
-    // Comprobamos los comandos que necesitan un argumento.
-    if (strcmp(orden, "remove") == 0 ||
-        strcmp(orden, "imprimir") == 0) {
+  // Comprobamos los comandos que necesitan un argumento.
+  if (strcmp(orden, "remove") == 0 ||
+      strcmp(orden, "imprimir") == 0)
+  {
 
-    if (elementos != 2) {
-        printf("Este comando necesita un argumento\n");  //si ponemos remove HOLA.txt funciona, si ponemos remove no funciona 
-        return 1;
+    if (elementos != 2)
+    {
+      printf("Este comando necesita un argumento\n"); // si ponemos remove HOLA.txt funciona, si ponemos remove no funciona
+      return 1;
     }
-}
+  }
+  // Comprobamos los comandos que necesitan dos argumentos.
+  // si ponemos rename HOLA.txt NUEVO.txt funciona, si ponemos rename HOLA.txt no funciona
+  if (strcmp(orden, "rename") == 0 ||
+      strcmp(orden, "copy") == 0)
+  {
 
-    return 0;
+    if (elementos != 3)
+    {
+      printf("Este comando necesita dos argumentos\n");
+      return 1;
+    }
+  }
+
+  return 0;
 }
