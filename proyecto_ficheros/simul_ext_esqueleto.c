@@ -14,7 +14,7 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos);
 int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
               char *nombreantiguo, char *nombrenuevo);
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
-             EXT_DATOS *memdatos, char *nombre)
+             EXT_DATOS *memdatos, char *nombre);
 int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
            EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
            char *nombre,  FILE *fich);
@@ -45,14 +45,14 @@ int main()
      int grabardatos;
      FILE *fent;
      
+     
+     fent = fopen("particion.bin","r+b");
+     
      // Lectura del fichero completo de una sola vez
      if(fent == NULL){ // si no encuentra el fichero 
          printf("Error al abrir el fichero"); // imprime que no puede abrirlo
          return 1; // esto termina el programa
      }
-
-     fent = fopen("particion.bin","r+b");
-     
 
      //fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent); (antes)
      if (fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent) != MAX_BLOQUES_PARTICION) {
@@ -62,18 +62,18 @@ int main()
 }
 
 //lo que hacemos es comprobar si hemos leído menos bloques de los necesarios
-
-
     //esta funcion nos permite leer el contenido de un fichero
      /*&datosfich	Dónde guardamos los datos leídos.
      SIZE_BLOQUE	Tamaño de cada bloque (512 bytes).
      MAX_BLOQUES_PARTICION	Número de bloques que queremos leer (100).
      fent	Fichero del que leemos.
      */
+
+
      memcpy(&ext_superblock,(EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
-     memcpy(&directorio,(EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio)); // asi copiamos exactamente los bytes que caben en el directorio
-     memcpy(&ext_bytemaps,(EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE); //corregimos el tipo para que coincida con el tipo de bloque
-     memcpy(&ext_blq_inodos,(EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);
+     memcpy(&directorio,(EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
+     memcpy(&ext_bytemaps,(EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE);
+     memcpy(&ext_blq_inodos,(EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE); // Copia los 512 bytes del bloque 2 de la partición donde están almacenados los 24 inodos.
      memcpy(&memdatos,(EXT_DATOS *)&datosfich[4],MAX_BLOQUES_DATOS*SIZE_BLOQUE);
      
      // Buce de tratamiento de comandos
