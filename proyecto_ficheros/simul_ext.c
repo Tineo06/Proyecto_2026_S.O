@@ -1,0 +1,197 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include "cabeceras.h"
+
+#define LONGITUD_COMANDO 100
+
+void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps);
+int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2);
+void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup);
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+              char *nombre);
+void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos);
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+              char *nombreantiguo, char *nombrenuevo);
+int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+             EXT_DATOS *memdatos, char *nombre);
+int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+           EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
+           char *nombre, FILE *fich);
+int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+           EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
+           EXT_DATOS *memdatos, char *nombreorigen, char *nombredestino, FILE *fich);
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich);
+void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich);
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich);
+void GrabarDatos(EXT_DATOS *memdatos, FILE *fich);
+
+int main()
+{
+  char comando[LONGITUD_COMANDO];
+  char orden[LONGITUD_COMANDO];
+  char argumento1[LONGITUD_COMANDO];
+  char argumento2[LONGITUD_COMANDO];
+  // Quitamos los asteriscos porque necesitamos arrays de caracteres
+  // para almacenar los comandos, no arrays de punteros a caracteres.
+
+  int i, j;
+  unsigned long int m;
+  EXT_SIMPLE_SUPERBLOCK ext_superblock;
+  EXT_BYTE_MAPS ext_bytemaps;
+  EXT_BLQ_INODOS ext_blq_inodos;
+  EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
+  EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
+  EXT_DATOS datosfich[MAX_BLOQUES_PARTICION];
+  int entradadir;
+  int grabardatos;
+  FILE *fent;
+
+  fent = fopen("particion.bin", "r+b");
+
+  // Lectura del fichero completo de una sola vez
+  if (fent == NULL)
+  {                                      // si no encuentra el fichero
+    printf("Error al abrir el fichero"); // imprime que no puede abrirlo
+    return 1;                            // esto termina el programa
+  }
+
+  // fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent); (antes)
+  if (fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent) != MAX_BLOQUES_PARTICION)
+  {
+    printf("Error al leer la particion\n");
+    fclose(fent); // cierra el fichero abierto.
+    return 1;
+  }
+
+  // lo que hacemos es comprobar si hemos leído menos bloques de los necesarios
+  // esta funcion nos permite leer el contenido de un fichero
+  /*&datosfich	Dónde guardamos los datos leídos.
+  SIZE_BLOQUE	Tamaño de cada bloque (512 bytes).
+  MAX_BLOQUES_PARTICION	Número de bloques que queremos leer (100).
+  fent	Fichero del que leemos.
+  */
+
+  memcpy(&ext_superblock, (EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
+  memcpy(&directorio, (EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
+  memcpy(&ext_bytemaps, (EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE);
+  memcpy(&ext_blq_inodos, (EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);          // Copia los 512 bytes del bloque 2 de la partición donde están almacenados los 24 inodos.
+  memcpy(&memdatos, (EXT_DATOS *)&datosfich[4], MAX_BLOQUES_DATOS * SIZE_BLOQUE); // Lo que hace es copiar los 96 bloques de datos empezando por el bloque 4 al array memdatos.
+
+  // Buce de tratamiento de comandos
+  for (;;)
+  { // como un while true en java
+    do
+    {
+      printf(">> ");
+      fflush(stdout);                                      // usamos stdout para mostrar las >> antes de leer el comando del usuario
+      if (fgets(comando, LONGITUD_COMANDO, stdin) == NULL) // hemos añadido una condicion nueva para cuando ocurra un error que el programa no intente procesar el comando
+      {
+        fclose(fent);
+        return 1;
+      }
+    } while (ComprobarComando(comando, orden, argumento1, argumento2) != 0);
+    // Comprobamos si el usuario quiere terminar el programa.
+    if (strcmp(orden, "salir") == 0)
+    {
+      fclose(fent);
+      return 0;
+    }
+
+    /*
+    if (strcmp(orden, "dir") == 0)
+    {
+      Directorio(&directorio, &ext_blq_inodos);
+      continue;
+    }
+    ...
+        // Escritura de metadatos en comandos rename, remove, copy
+        Grabarinodosydirectorio(&directorio, &ext_blq_inodos, fent);
+    GrabarByteMaps(&ext_bytemaps, fent);
+    GrabarSuperBloque(&ext_superblock, fent);
+    if (grabardatos)
+      GrabarDatos(&memdatos, fent);
+    grabardatos = 0;
+    // Si el comando es salir se habrán escrito todos los metadatos
+    // faltan los datos y cerrar
+    if (strcmp(orden, "salir") == 0)
+    {
+      GrabarDatos(&memdatos, fent);
+      fclose(fent);
+      return 0;
+    }
+      */
+  }
+}
+
+int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la funcion para compronar que no escriba cosas raras en el comando como dejarlo en blanco
+                     char *argumento1, char *argumento2)
+{
+  // Separamos el comando en la orden y sus argumentos.
+  char sobrante[LONGITUD_COMANDO];
+  // Detectamos una cuarta palabra para rechazar argumentos sobrantes.
+  // por ejemplo info acepta, info hola rechaza
+  int elementos = sscanf(strcomando, "%99s %99s %99s %99s",
+                         orden, argumento1, argumento2, sobrante);
+
+  // Comprobamos si el usuario ha introducido alguna palabra.
+  if (elementos <= 0)
+  {
+    printf("Introduce un comando valido\n");
+    return 1;
+  }
+
+  if (strcmp(orden, "info") != 0 &&     // tambien comprobamos que el comando que pone el usuario sea uno de los comandos permitidos
+      strcmp(orden, "bytemaps") != 0 && // es lo mismo que poner en java orden.equals("bytemaps")
+      strcmp(orden, "dir") != 0 &&
+      strcmp(orden, "rename") != 0 &&
+      strcmp(orden, "remove") != 0 &&
+      strcmp(orden, "imprimir") != 0 &&
+      strcmp(orden, "copy") != 0 &&
+      strcmp(orden, "salir") != 0)
+  {
+
+    printf("Comando no valido\n");
+    return 1;
+  }
+
+  // Comprobamos los comandos que no necesitan argumentos
+  if (strcmp(orden, "info") == 0 ||
+      strcmp(orden, "bytemaps") == 0 ||
+      strcmp(orden, "dir") == 0 ||
+      strcmp(orden, "salir") == 0)
+  {
+
+    if (elementos != 1)
+    {
+      printf("Este comando no necesita argumentos\n");
+      return 1;
+    }
+  }
+
+  // Comprobamos los comandos que necesitan un argumento.
+  if (strcmp(orden, "remove") == 0 ||
+      strcmp(orden, "imprimir") == 0)
+  {
+
+    if (elementos != 2)
+    {
+      printf("Este comando necesita un argumento\n"); // si ponemos remove HOLA.txt funciona, si ponemos remove no funciona
+      return 1;
+    }
+  }
+  // Comprobamos los comandos que necesitan dos argumentos.
+  // si ponemos rename HOLA.txt NUEVO.txt funciona, si ponemos rename HOLA.txt no funciona
+  if (strcmp(orden, "rename") == 0 ||
+      strcmp(orden, "copy") == 0)
+  {
+
+    if (elementos != 3)
+    {
+      printf("Este comando necesita dos argumentos\n");
+      return 1;
+    }
+  }
+
+  return 0;
+}
