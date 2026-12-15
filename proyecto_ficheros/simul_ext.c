@@ -5,7 +5,7 @@
 
 #define LONGITUD_COMANDO 100
 
-void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps);
+void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps); // EXT_BYTE_MAPS *ext_bytemaps es el puntero a la estructura que contiene los bytemaps, vamos a hacer lo mismo que hicimos con LeeSUperbloque()
 int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2);
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup);
 int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
@@ -38,7 +38,7 @@ int main()
   int i, j;
   unsigned long int m;
   EXT_SIMPLE_SUPERBLOCK ext_superblock; // creacion delñ superbloque
-  EXT_BYTE_MAPS ext_bytemaps;
+  EXT_BYTE_MAPS ext_bytemaps;           // la estructura que nos da para rellenar los datos de la particion
   EXT_BLQ_INODOS ext_blq_inodos;
   EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
   EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
@@ -74,7 +74,7 @@ int main()
 
   memcpy(&ext_superblock, (EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE); // rellena los datos del superbloque 0 de particion.bin a nuestra variable "superbloque"
   memcpy(&directorio, (EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
-  memcpy(&ext_bytemaps, (EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE);
+  memcpy(&ext_bytemaps, (EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE);             // copiamos el bloque 1 de la particioon a ext_bytemaps
   memcpy(&ext_blq_inodos, (EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);          // Copia los 512 bytes del bloque 2 de la partición donde están almacenados los 24 inodos.
   memcpy(&memdatos, (EXT_DATOS *)&datosfich[4], MAX_BLOQUES_DATOS * SIZE_BLOQUE); // Lo que hace es copiar los 96 bloques de datos empezando por el bloque 4 al array memdatos.
 
@@ -97,9 +97,14 @@ int main()
       fclose(fent);
       return 0;
     }
-    else if (strcmp(orden, "info") == 0)// Si el usuario escribe info vamos a mostrar los datos del superbloque llamando a la funcion que hemos creado antes
+    else if (strcmp(orden, "info") == 0) // Si el usuario escribe info vamos a mostrar los datos del superbloque llamando a la funcion que hemos creado antes
     {
-      LeeSuperBloque(&ext_superblock); //se llama a la funcion pasandole com parametro la direccion de memoria del superbloque
+      LeeSuperBloque(&ext_superblock); // se llama a la funcion pasandole com parametro la direccion de memoria del superbloque
+    }
+
+    else if (strcmp(orden, "bytemaps") == 0) //cuando escribaq bytemaps
+    {
+      Printbytemaps(&ext_bytemaps); //Se printea la funcion que hemos creado en este caso el mapa de bits
     }
     /*
     if (strcmp(orden, "dir") == 0)
@@ -210,4 +215,25 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un cam
   printf("Bloques particion = %u\n", psup->s_blocks_count);
   printf("Bloques libres = %u\n", psup->s_free_blocks_count);
   printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
+}
+
+void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) // funcion pra sacar el mapa de bytes
+{
+  printf("Inodos: ");
+
+  for (int i = 0; i < MAX_INODOS; i++) // hacemos un for desde 0  hasta el numero maximo de inodos que es 23(24 inodos)
+  {
+    printf("%d ", ext_bytemaps->bmap_inodos[i]); // ext_bytemaps	es el puntero a nuestra estructura creada arriba y vamos a acceder (->) a bmap_inodos que es el array que tiene los inodos libres y ocupados
+  } // si estan libres 0 y si estan ocupados 1
+
+  printf("\n");
+
+  printf("Bloques: ");
+
+  for (int i = 0; i < 25; i++) // solo mostramos las 25 posiciones
+  {
+    printf("%d ", ext_bytemaps->bmap_bloques[i]); // hacemos lo mismo pro con los bloques
+  }
+
+  printf("\n");
 }
