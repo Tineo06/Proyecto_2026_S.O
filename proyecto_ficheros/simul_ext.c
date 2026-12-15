@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#include "cabeceras.h"
+#include "cabeceras.h" //es como importarlo
 
 #define LONGITUD_COMANDO 100
 
@@ -37,7 +37,7 @@ int main()
 
   int i, j;
   unsigned long int m;
-  EXT_SIMPLE_SUPERBLOCK ext_superblock;
+  EXT_SIMPLE_SUPERBLOCK ext_superblock; // creacion delñ superbloque
   EXT_BYTE_MAPS ext_bytemaps;
   EXT_BLQ_INODOS ext_blq_inodos;
   EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
@@ -72,7 +72,7 @@ int main()
   fent	Fichero del que leemos.
   */
 
-  memcpy(&ext_superblock, (EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
+  memcpy(&ext_superblock, (EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE); // rellena los datos del superbloque 0 de particion.bin a nuestra variable "superbloque"
   memcpy(&directorio, (EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
   memcpy(&ext_bytemaps, (EXT_BYTE_MAPS *)&datosfich[1], SIZE_BLOQUE);
   memcpy(&ext_blq_inodos, (EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);          // Copia los 512 bytes del bloque 2 de la partición donde están almacenados los 24 inodos.
@@ -97,7 +97,10 @@ int main()
       fclose(fent);
       return 0;
     }
-
+    else if (strcmp(orden, "info") == 0)// Si el usuario escribe info vamos a mostrar los datos del superbloque llamando a la funcion que hemos creado antes
+    {
+      LeeSuperBloque(&ext_superblock); //se llama a la funcion pasandole com parametro la direccion de memoria del superbloque
+    }
     /*
     if (strcmp(orden, "dir") == 0)
     {
@@ -195,8 +198,16 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
 
   return 0;
 }
-// Esta funcion si ponemos info nos mostrará la informacioón del superbloque
-void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup)// Nos permite acceder a un campo de una estructura mediante un puntero.
+// Esta funcion si ponemos info nos mostrará la informacioón del superbloque que estaba creado al principio
+void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un campo de una estructura mediante un puntero. lo que hace lña funcion es recibir esa direccion del superbloque y accedemos a los datos
 {
+  // Mostramos los datos del superbloque accediendo a sus campos
+  // mediante el puntero psup.
   printf("Bloque %u Bytes\n", psup->s_block_size); //%u Sirve para imprimir números enteros sin signo
+  printf("Bloque %u Bytes\n", psup->s_block_size);
+  printf("inodos particion = %u\n", psup->s_inodes_count);
+  printf("inodos libres = %u\n", psup->s_free_inodes_count);
+  printf("Bloques particion = %u\n", psup->s_blocks_count);
+  printf("Bloques libres = %u\n", psup->s_free_blocks_count);
+  printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
 }
