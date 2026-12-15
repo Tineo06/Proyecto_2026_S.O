@@ -11,6 +11,10 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup);
 int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
               char *nombre);
 void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos);
+/*EXT_ENTRADA_DIR *directorio	acceder a las entradas del directorio
+EXT_BLQ_INODOS *inodos	ver el tamaño y los bloques de cada fichero
+*/
+
 int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
               char *nombreantiguo, char *nombrenuevo);
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
@@ -40,7 +44,7 @@ int main()
   EXT_SIMPLE_SUPERBLOCK ext_superblock; // creacion delñ superbloque
   EXT_BYTE_MAPS ext_bytemaps;           // la estructura que nos da para rellenar los datos de la particion
   EXT_BLQ_INODOS ext_blq_inodos;
-  EXT_ENTRADA_DIR directorio[MAX_FICHEROS];
+  EXT_ENTRADA_DIR directorio[MAX_FICHEROS]; // array de 20 estructuras
   EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
   EXT_DATOS datosfich[MAX_BLOQUES_PARTICION];
   int entradadir;
@@ -102,9 +106,14 @@ int main()
       LeeSuperBloque(&ext_superblock); // se llama a la funcion pasandole com parametro la direccion de memoria del superbloque
     }
 
-    else if (strcmp(orden, "bytemaps") == 0) //cuando escribaq bytemaps
+    else if (strcmp(orden, "bytemaps") == 0) // cuando escribaq bytemaps
     {
-      Printbytemaps(&ext_bytemaps); //Se printea la funcion que hemos creado en este caso el mapa de bits
+      Printbytemaps(&ext_bytemaps); // Se printea la funcion que hemos creado en este caso el mapa de bits
+    }
+
+    else if (strcmp(orden, "dir") == 0)
+    {
+      Directorio(directorio, &ext_blq_inodos);
     }
     /*
     if (strcmp(orden, "dir") == 0)
@@ -203,6 +212,7 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
 
   return 0;
 }
+
 // Esta funcion si ponemos info nos mostrará la informacioón del superbloque que estaba creado al principio
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un campo de una estructura mediante un puntero. lo que hace lña funcion es recibir esa direccion del superbloque y accedemos a los datos
 {
@@ -236,4 +246,34 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) // funcion pra sacar el mapa de 
   }
 
   printf("\n");
+}
+
+void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) // los dos parametros que se pide
+{
+  // Recorremos las 20 entradas del directorio.
+  for (int i = 0; i < MAX_FICHEROS; i++)
+  {
+    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, ".") != 0) // no queremos acceder a cosas que no haya nada, es decir u fichero tiene un inodo, por lo que compribamos que si tiene inodo habra fichero y podemos acceder
+    {
+      int numeroInodo = directorio[i].dir_inodo; // guardamos el numro de inodo en una variable
+
+      // ahora solo vamos a acceder a los directorios que no sean el raiz con el (.)
+      printf("%s ", directorio[i].dir_nfich);                              //%s pra mostrar cadenas de caracteres en este caso para imprimir el nombre del fichero
+      printf("Tamaño: %u ", inodos->blq_inodos[numeroInodo].size_fichero); // y asi podemos acceder al tamaño del fichero / inodo
+      printf("Inodo: %d ", numeroInodo);                                   // accedemos al campo que almacena su número de inodo. Aqui se muestra el numro de inodo que es
+      printf("Bloques: ");
+
+      for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) // recorremos los bloques de cada fichero
+      {
+        int numeroBloque = inodos->blq_inodos[numeroInodo].i_nbloque[j]; // accedemos al array que tiene los inodos y seleccionamos el inodo del fichero elegido y se accede al atributo que tiene el array de bloques de ese inodo-fichero y por ultimo seleccionamos una posicion del array "[j]"
+        // aclaracion nuestra seria como en java int numeroBloque = inodos.blq_inodos[numeroInodo].i_nbloque[j];
+
+        if (numeroBloque != NULL_BLOQUE) // hay que comprobar que no este vacio
+        {
+          printf("%d ", numeroBloque); // y se muestra solo los bloques asignados al fichero
+        }
+      }
+      printf("\n");
+    }
+  }
 }
