@@ -25,9 +25,9 @@ typedef struct {
 
 /* Bytemaps, caben en un bloque */
 typedef struct {
-  unsigned char bmap_bloques[MAX_BLOQUES_PARTICION];
-  unsigned char bmap_inodos[MAX_INODOS];  /* inodos 0 y 1 reservados, inodo 2 directorio */
-  unsigned char bmap_relleno[SIZE_BLOQUE-(MAX_BLOQUES_PARTICION+MAX_INODOS)*sizeof(char)];
+  unsigned char bmap_bloques[MAX_BLOQUES_PARTICION]; //es el Array de 100 elementos
+  unsigned char bmap_inodos[MAX_INODOS];  /* inodos 0 y 1 reservados, inodo 2 directorio */  //Array de 24 elementos.
+  unsigned char bmap_relleno[SIZE_BLOQUE-(MAX_BLOQUES_PARTICION+MAX_INODOS)*sizeof(char)];  //	Relleno para completar los 512 bytes del bloque.
 } EXT_BYTE_MAPS;
 
 /* inodo */
