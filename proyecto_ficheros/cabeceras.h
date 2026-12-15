@@ -32,18 +32,18 @@ typedef struct {
 
 /* inodo */
 typedef struct {
-  unsigned int size_fichero;
-  unsigned short int i_nbloque[MAX_NUMS_BLOQUE_INODO];
+  unsigned int size_fichero; //representa elk tamaño del inodo
+  unsigned short int i_nbloque[MAX_NUMS_BLOQUE_INODO]; //y sus bloques asignados
 } EXT_SIMPLE_INODE;
 
 /* Lista de inodos, caben en un bloque */
 typedef struct {
-  EXT_SIMPLE_INODE blq_inodos[MAX_INODOS];
+  EXT_SIMPLE_INODE blq_inodos[MAX_INODOS]; //el array con los 24 inodos
   unsigned char blq_relleno[SIZE_BLOQUE-MAX_INODOS*sizeof(EXT_SIMPLE_INODE)];
 } EXT_BLQ_INODOS;
 
 /* Entrada individual del directorio */
-typedef struct {
+typedef struct { //cada entrada va a almacenar el nombre del fichro y su numero de inodo
   char dir_nfich[LEN_NFICH];
   unsigned short int dir_inodo;
 } EXT_ENTRADA_DIR;
