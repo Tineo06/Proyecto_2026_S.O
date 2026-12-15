@@ -115,6 +115,10 @@ int main()
     {
       Directorio(directorio, &ext_blq_inodos);
     }
+    else if (strcmp(orden, "rename") == 0)
+    {
+      Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2);
+    }
     /*
     if (strcmp(orden, "dir") == 0)
     {
@@ -225,6 +229,57 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un cam
   printf("Bloques particion = %u\n", psup->s_blocks_count);
   printf("Bloques libres = %u\n", psup->s_free_blocks_count);
   printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
+}
+
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
+{
+  for (int i = 0; i < MAX_FICHEROS; i++)
+  {
+    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
+    {
+      return i;
+    }
+  }
+  return -1; // ponemos -1 oara que no sea una posicion valida en el array
+}
+
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
+{
+  // Impedimos que se pueda renombrar el directorio raiz.
+  if (strcmp(nombreantiguo, ".") == 0)
+  {
+    printf("No se puede renombrar el directorio raiz\n");
+    return 1;
+  }
+
+  // Buscamos la posicion del fichero que queremos renombrar.
+  int posicion = BuscaFich(directorio, inodos, nombreantiguo);
+
+  // Comprobamos que el fichero original existe.
+  if (posicion == -1)
+  {
+    printf("El fichero no existe\n");
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre esta disponible.
+  if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
+  {
+    printf("El nuevo nombre ya existe\n");
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre cabe en el directorio.
+  if (strlen(nombrenuevo) >= LEN_NFICH)
+  {
+    printf("El nuevo nombre es demasiado largo\n");
+    return 1;
+  }
+
+  // Copiamos el nuevo nombre en la entrada del directorio.
+  strcpy(directorio[posicion].dir_nfich, nombrenuevo);
+
+  return 0;
 }
 
 void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) // funcion pra sacar el mapa de bytes
