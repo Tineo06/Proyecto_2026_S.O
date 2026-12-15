@@ -1,8 +1,10 @@
+//cabeceras lo que tiene son las constantes y las definiciones de las estructuras de datos
+
 #define SIZE_BLOQUE 512  //Bytes que ocupa cada bloque.
 #define MAX_INODOS 24 //Número máximo de inodos.
 #define MAX_FICHEROS 20  //Número de entradas del directorio.
 #define MAX_BLOQUES_DATOS 96 //Bloques destinados a datos.
-#define PRIM_BLOQUE_DATOS 4 //Número del primer bloque de datos.
+#define PRIM_BLOQUE_DATOS 4 //numero del primer bloque de datos.
 #define MAX_BLOQUES_PARTICION MAX_BLOQUES_DATOS+PRIM_BLOQUE_DATOS //Número total de bloques.
   //superbloque + bytemap inodos y bytemap bloques + inodos + directorio
 #define MAX_NUMS_BLOQUE_INODO 7 //Bloques que puede referenciar un inodo.
@@ -10,7 +12,7 @@
 #define NULL_INODO 0xFFFF //Identificador de inodo no asignado.
 #define NULL_BLOQUE 0xFFFF //Identificador de bloque no asignado.
 
-/* Estructura del superbloque */
+/* Estructura del superbloque */ //en java seria como una clase con sus variables en este caso al ser c se utiliza struct
 typedef struct {
   unsigned int s_inodes_count;          /* inodos de la partición */
   unsigned int s_blocks_count;          /* bloques de la partición */
