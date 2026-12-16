@@ -128,6 +128,14 @@ int main()
     {
       Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
     }
+
+    else if (strcmp(orden, "remove") == 0)
+    {
+      Borrar(directorio, &ext_blq_inodos,
+             &ext_bytemaps, &ext_superblock,
+             argumento1, fent);
+    }
+
     /*
     if (strcmp(orden, "dir") == 0)
     {
@@ -251,7 +259,7 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) // funcion pra sacar el mapa de 
 
   printf("\n");
 
-  printf("Bloques: ");
+  printf("Bloques [0-25] :");
 
   for (int i = 0; i < 25; i++) // solo mostramos las 25 posiciones
   {
@@ -359,6 +367,24 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, // la funcion nos va a
   fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
 
+void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
+{
+    // Nos situamos en el bloque 1, donde están los bytemaps
+    fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
+
+    // Guardamos los mapas de bits
+    fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
+}
+
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
+{
+    // Nos situamos en el bloque 0, donde está el superbloque
+    fseek(fich, 0 * SIZE_BLOQUE, SEEK_SET);
+
+    // Guardamos el superbloque
+    fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
+}
+
 /*Necesita:
 - El directorio para localizar el fichero
 - Los inodos para conocer sus bloques
@@ -418,6 +444,59 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, // lo que va a hacer la funcion es que
 
   texto[bytesCopiados] = '\0'; // es el caracter nulo que en c lo que hace es marcar el final de una cadena (aclaracion nuestra)
   printf("%s\n", texto);       // mostramos todo el contenido
+
+  return 0;
+}
+/* no borramos solo el nombre del fichero, sino que tenemos que tm borrar los recursos del fichero,
+eliminamos su entrada del directorio, liberamos su inodo, liberamos los bloques y
+actualizamos los contadores*/
+int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
+           EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
+           char *nombre, FILE *fich)
+{
+
+  int posicion = BuscaFich(directorio, inodos, nombre); // HACEMOS LO DE TODAS LAS FUNCIONES  conseguir la posicion
+
+  if (posicion == -1) // comprobar que sea valido
+  {
+    printf("ERROR: Fichero %s no encontrado\n", nombre);
+    return 1;
+  }
+
+  int numeroInodo = directorio[posicion].dir_inodo; // numnero de inodo
+
+  for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) // recorremos los bloques
+  {
+    int numeroBloque = inodos->blq_inodos[numeroInodo].i_nbloque[j];
+
+    if (numeroBloque != NULL_BLOQUE)
+    {
+      // Liberaremos recursos
+      ext_bytemaps->bmap_bloques[numeroBloque] = 0; // liberamos los recursos que hemos dicho en este caso el numeor de bloque
+
+      ext_superblock->s_free_blocks_count++; // actualizamos el superblopque añadiumos uni nuevo ya que hemos eliminado uno
+    }
+  }
+
+  ext_bytemaps->bmap_inodos[numeroInodo] = 0; // liberamos el inodo
+  ext_superblock->s_free_inodes_count++;      // actualizamos el superbloque
+
+  inodos->blq_inodos[numeroInodo].size_fichero = 0; // ponemos el tamaño a 0 para liberar la informacion completa
+
+  for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) // recorremos todo el array seleccionamos cada posicion del inodo y lo ponemos null_bloque
+  {
+    inodos->blq_inodos[numeroInodo].i_nbloque[j] = NULL_BLOQUE;
+  }
+
+  directorio[posicion].dir_inodo = NULL_INODO; // la posiucion del directorio ya no esta ocupada
+
+  strcpy(directorio[posicion].dir_nfich, ""); // eliminamos el nombre
+
+  Grabarinodosydirectorio(directorio, inodos, fich);
+  GrabarByteMaps(ext_bytemaps, fich);
+  GrabarSuperBloque(ext_superblock, fich);
+
+  printf("Fichero %s borrado correctamente\n", nombre);
 
   return 0;
 }
