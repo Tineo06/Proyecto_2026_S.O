@@ -124,6 +124,10 @@ int main()
         printf("Fichero renombrado correctamente\n");
       }
     }
+    else if (strcmp(orden, "imprimir") == 0)
+    {
+      Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
+    }
     /*
     if (strcmp(orden, "dir") == 0)
     {
@@ -302,21 +306,21 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
   // Comprobamos que el fichero original existe
   if (posicion == -1)
   {
-    printf("El fichero no existe\n");
+    printf("ERROR: Fichero %s no encontrado\n", nombreantiguo);
     return 1;
   }
 
   // Comprobamos que el nuevo nombre esta disponible
   if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
   {
-    printf("El nuevo nombre ya existe\n");
+    printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
     return 1;
   }
 
   // Comprobamos que el nuevo nombre cabe en el directorio.
   if (strlen(nombrenuevo) >= LEN_NFICH)
   {
-    printf("El nuevo nombre es demasiado largo\n");
+    printf("ERROR: El fichero %s tiene un nombre largo\n", nombrenuevo);
     return 1;
   }
 
@@ -326,13 +330,13 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
   return 0;
 }
 
-int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre) // va a recorrer las 20 posiciones del directorio buscnado un fichero que coincida con el que escribamos
 {
   for (int i = 0; i < MAX_FICHEROS; i++)
   {
     if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
     {
-      return i;
+      return i; // nos devuelve la posicion del array
     }
   }
   return -1; // ponemos -1 oara que no sea una posicion valida en el array
@@ -353,4 +357,67 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, // la funcion nos va a
 
   // Guardamos las entradas del directorio
   fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
+}
+
+/*Necesita:
+- El directorio para localizar el fichero
+- Los inodos para conocer sus bloques
+- Los datos para acceder al contenido
+- El nombre para saber qué fichero queremos imprimir*/
+int Imprimir(EXT_ENTRADA_DIR *directorio, // lo que va a hacer la funcion es que si ponemos "Imprimir nombrefichero" podamos ver el contenido del fichero
+             EXT_BLQ_INODOS *inodos,
+             EXT_DATOS *memdatos,
+             char *nombre)
+{
+
+  int posicion = BuscaFich(directorio, inodos, nombre); // hacemos lo mismo que en buscarFichero para conseguir la posicion la posicion
+
+  if (posicion == -1) // por is no existe
+  {
+    printf("ERROR: Fichero %s no encontrado\n", nombre);
+    return 1;
+  }
+
+  int numeroInodo = directorio[posicion].dir_inodo; // ya una vez sabemos que existe tenemos que saber que inodo le corresponde
+
+  int tamaño = inodos->blq_inodos[numeroInodo].size_fichero; // necesitamos el tamaño porque vamos a concatenar los bloques
+
+  char texto[MAX_NUMS_BLOQUE_INODO * SIZE_BLOQUE + 1]; // creamnos el array texto para concatenar todo el contenido
+
+  int bytesCopiados = 0; // sirve para ver cuantos bytes llevamos almacenados por ejemplo si el fichero tiene 600 primer bloque =  512 bytes Segundo bloque= 88 bytes
+
+  for (int j = 0; j < MAX_NUMS_BLOQUE_INODO; j++)
+  {
+    int numeroBloque = inodos->blq_inodos[numeroInodo].i_nbloque[j]; // coger el num de bloque del fichero
+
+    if (numeroBloque != NULL_BLOQUE)
+    {
+      int posicionDatos = numeroBloque - PRIM_BLOQUE_DATOS; // convertimos el numero del bloque fisico en una posición del array memdatos (restando 4)
+
+      int bytesRestantes = tamaño - bytesCopiados; // para saber los bytes que nos quedan como hicimos con bytescopiados (es la cantidad que nos falta por copiar)
+
+      int bytesCopiar;
+
+      if (bytesRestantes < SIZE_BLOQUE) // si quedan mas de 512 es faLso por lo que entrariamos en el else
+      {
+        bytesCopiar = bytesRestantes;
+      }
+      else
+      {
+        bytesCopiar = SIZE_BLOQUE; // Copiamos un bloque completo
+      }
+
+      memcpy(                           // nempcy sirve para copiar una cantidad de bytes (en este caso los del fichero) de una zona de memoria a otra -> memcpy(destino, origen, cantidad);
+          texto + bytesCopiados,        // copiamos texto (el array donde queremos juntar todo el contenido del fichero) y sumamos bytesCopiados para nmo empezar desde la posicion 0 para no copiar desde el principio sino desde lo que queda
+          memdatos[posicionDatos].dato, // copiamos  desde aqui
+          bytesCopiar);                 // y es la cantidaad que copiamos
+
+      bytesCopiados += bytesCopiar; // actualizamos el contador
+    }
+  }
+
+  texto[bytesCopiados] = '\0'; // es el caracter nulo que en c lo que hace es marcar el final de una cadena (aclaracion nuestra)
+  printf("%s\n", texto);       // mostramos todo el contenido
+
+  return 0;
 }
