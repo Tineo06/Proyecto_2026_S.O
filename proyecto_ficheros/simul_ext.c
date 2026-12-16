@@ -117,7 +117,12 @@ int main()
     }
     else if (strcmp(orden, "rename") == 0)
     {
-      Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2);
+      //(antes)Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2);
+      if (Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2) == 0)
+      {
+        Grabarinodosydirectorio(directorio, &ext_blq_inodos, fent);
+        printf("Fichero renombrado correctamente\n");
+      }
     }
     /*
     if (strcmp(orden, "dir") == 0)
@@ -150,8 +155,8 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
 {
   // Separamos el comando en la orden y sus argumentos.
   char sobrante[LONGITUD_COMANDO];
-  // Detectamos una cuarta palabra para rechazar argumentos sobrantes.
-  // por ejemplo info acepta, info hola rechaza
+  // Detectamos una cuarta palabra para rechazar argumentos sobrantes
+  // por ejemplo "info" acepta, "info hola" rechaza
   int elementos = sscanf(strcomando, "%99s %99s %99s %99s",
                          orden, argumento1, argumento2, sobrante);
 
@@ -231,57 +236,6 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un cam
   printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
 }
 
-int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
-{
-  for (int i = 0; i < MAX_FICHEROS; i++)
-  {
-    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
-    {
-      return i;
-    }
-  }
-  return -1; // ponemos -1 oara que no sea una posicion valida en el array
-}
-
-int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
-{
-  // Impedimos que se pueda renombrar el directorio raiz.
-  if (strcmp(nombreantiguo, ".") == 0)
-  {
-    printf("No se puede renombrar el directorio raiz\n");
-    return 1;
-  }
-
-  // Buscamos la posicion del fichero que queremos renombrar.
-  int posicion = BuscaFich(directorio, inodos, nombreantiguo);
-
-  // Comprobamos que el fichero original existe.
-  if (posicion == -1)
-  {
-    printf("El fichero no existe\n");
-    return 1;
-  }
-
-  // Comprobamos que el nuevo nombre esta disponible.
-  if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
-  {
-    printf("El nuevo nombre ya existe\n");
-    return 1;
-  }
-
-  // Comprobamos que el nuevo nombre cabe en el directorio.
-  if (strlen(nombrenuevo) >= LEN_NFICH)
-  {
-    printf("El nuevo nombre es demasiado largo\n");
-    return 1;
-  }
-
-  // Copiamos el nuevo nombre en la entrada del directorio.
-  strcpy(directorio[posicion].dir_nfich, nombrenuevo);
-
-  return 0;
-}
-
 void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) // funcion pra sacar el mapa de bytes
 {
   printf("Inodos: ");
@@ -331,4 +285,72 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) // los dos 
       printf("\n");
     }
   }
+}
+
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
+{
+  // no dejamos que se pueda renombrar el directorio raiz
+  if (strcmp(nombreantiguo, ".") == 0)
+  {
+    printf("No se puede renombrar el directorio raiz\n");
+    return 1;
+  }
+
+  // Buscamos la posicion del fichero que queremos renombrar
+  int posicion = BuscaFich(directorio, inodos, nombreantiguo);
+
+  // Comprobamos que el fichero original existe
+  if (posicion == -1)
+  {
+    printf("El fichero no existe\n");
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre esta disponible
+  if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
+  {
+    printf("El nuevo nombre ya existe\n");
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre cabe en el directorio.
+  if (strlen(nombrenuevo) >= LEN_NFICH)
+  {
+    printf("El nuevo nombre es demasiado largo\n");
+    return 1;
+  }
+
+  // Copiamos el nuevo nombre en la entrada del directorio.
+  strcpy(directorio[posicion].dir_nfich, nombrenuevo);
+
+  return 0;
+}
+
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
+{
+  for (int i = 0; i < MAX_FICHEROS; i++)
+  {
+    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
+    {
+      return i;
+    }
+  }
+  return -1; // ponemos -1 oara que no sea una posicion valida en el array
+}
+
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, // la funcion nos va a servir para guardar los cambios (la información de los inodos y del directorio) que actualicemos en el propio disco, no que se reinciie al repetir el programa, como renombrar un fichro
+                             EXT_BLQ_INODOS *inodos,
+                             FILE *fich)
+{
+  // Nos situamos en el bloque 2 donde estan los inodos, con fseek nos metemos en el fichero
+  fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos los inodos escribiendo
+  fwrite(inodos, SIZE_BLOQUE, 1, fich); // con fwrite escribimos la info en el fichero
+
+  // Nos situamos en el bloque 3 donde esta el directorio
+  fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos las entradas del directorio
+  fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
