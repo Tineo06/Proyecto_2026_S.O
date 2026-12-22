@@ -142,11 +142,11 @@ int main()
              &ext_bytemaps, &ext_superblock,
              memdatos, argumento1, argumento2, fent);
     }
-    
-    else {
+
+    else
+    {
       printf("ERROR: Comando ilegal [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
     }
-
   }
 }
 
@@ -222,6 +222,22 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
   return 0;
 }
 
+
+
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre) // va a recorrer las 20 posiciones del directorio buscnado un fichero que coincida con el que escribamos
+{
+  for (int i = 0; i < MAX_FICHEROS; i++)
+  {
+    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
+    {
+      return i; // nos devuelve la posicion del array
+    }
+  }
+  return -1; // ponemos -1 oara que no sea una posicion valida en el array
+}
+
+
+
 // Esta funcion si ponemos info nos mostrará la informacioón del superbloque que estaba creado al principio
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un campo de una estructura mediante un puntero. lo que hace lña funcion es recibir esa direccion del superbloque y accedemos a los datos
 {
@@ -286,92 +302,6 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) // los dos 
   }
 }
 
-int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
-{
-  // no dejamos que se pueda renombrar el directorio raiz
-  if (strcmp(nombreantiguo, ".") == 0)
-  {
-    printf("No se puede renombrar el directorio raiz\n");
-    return 1;
-  }
-
-  // Buscamos la posicion del fichero que queremos renombrar
-  int posicion = BuscaFich(directorio, inodos, nombreantiguo);
-
-  // Comprobamos que el fichero original existe
-  if (posicion == -1)
-  {
-    printf("ERROR: Fichero %s no encontrado\n", nombreantiguo);
-    return 1;
-  }
-
-  // Comprobamos que el nuevo nombre esta disponible
-  if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
-  {
-    printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
-    return 1;
-  }
-
-  // Comprobamos que el nuevo nombre cabe en el directorio.
-  if (strlen(nombrenuevo) >= LEN_NFICH)
-  {
-    printf("ERROR: El fichero %s tiene un nombre largo\n", nombrenuevo);
-    return 1;
-  }
-
-  // Copiamos el nuevo nombre en la entrada del directorio.
-  strcpy(directorio[posicion].dir_nfich, nombrenuevo);
-
-  return 0;
-}
-
-int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre) // va a recorrer las 20 posiciones del directorio buscnado un fichero que coincida con el que escribamos
-{
-  for (int i = 0; i < MAX_FICHEROS; i++)
-  {
-    if (directorio[i].dir_inodo != NULL_INODO && strcmp(directorio[i].dir_nfich, nombre) == 0) // Comprobamos que el i-nodo esta ocupado y si el nombre coincide
-    {
-      return i; // nos devuelve la posicion del array
-    }
-  }
-  return -1; // ponemos -1 oara que no sea una posicion valida en el array
-}
-
-void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, // la funcion nos va a servir para guardar los cambios (la información de los inodos y del directorio) que actualicemos en el propio disco, no que se reinciie al repetir el programa, como renombrar un fichro
-                             EXT_BLQ_INODOS *inodos,
-                             FILE *fich)
-{
-  // Nos situamos en el bloque 2 donde estan los inodos, con fseek nos metemos en el fichero
-  fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
-
-  // Guardamos los inodos escribiendo
-  fwrite(inodos, SIZE_BLOQUE, 1, fich); // con fwrite escribimos la info en el fichero
-
-  // Nos situamos en el bloque 3 donde esta el directorio
-  fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
-
-  // Guardamos las entradas del directorio
-  fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
-}
-
-void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
-{
-  // Nos situamos en el bloque 1, donde están los bytemaps
-  fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
-
-  // Guardamos los mapas de bits
-  fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
-}
-
-void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
-{
-  // Nos situamos en el bloque 0, donde está el superbloque
-  fseek(fich, 0 * SIZE_BLOQUE, SEEK_SET);
-
-  // Guardamos el superbloque
-  fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
-}
-
 /*Necesita:
 - El directorio para localizar el fichero
 - Los inodos para conocer sus bloques
@@ -434,6 +364,45 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, // lo que va a hacer la funcion es que
 
   return 0;
 }
+
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
+{
+  // no dejamos que se pueda renombrar el directorio raiz
+  if (strcmp(nombreantiguo, ".") == 0)
+  {
+    printf("No se puede renombrar el directorio raiz\n");
+    return 1;
+  }
+
+  // Buscamos la posicion del fichero que queremos renombrar
+  int posicion = BuscaFich(directorio, inodos, nombreantiguo);
+
+  // Comprobamos que el fichero original existe
+  if (posicion == -1)
+  {
+    printf("ERROR: Fichero %s no encontrado\n", nombreantiguo);
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre esta disponible
+  if (BuscaFich(directorio, inodos, nombrenuevo) != -1)
+  {
+    printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
+    return 1;
+  }
+
+  // Comprobamos que el nuevo nombre cabe en el directorio.
+  if (strlen(nombrenuevo) >= LEN_NFICH)
+  {
+    printf("ERROR: El fichero %s tiene un nombre largo\n", nombrenuevo);
+    return 1;
+  }
+
+  // Copiamos el nuevo nombre en la entrada del directorio.
+  strcpy(directorio[posicion].dir_nfich, nombrenuevo);
+
+  return 0;
+}
 /* no borramos solo el nombre del fichero, sino que tenemos que tm borrar los recursos del fichero,
 eliminamos su entrada del directorio, liberamos su inodo, liberamos los bloques y
 actualizamos los contadores*/
@@ -447,7 +416,7 @@ int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
     printf("ERROR: No se puede borrar el directorio raiz\n");
     return 1;
   }
-  
+
   int posicion = BuscaFich(directorio, inodos, nombre); // HACEMOS LO DE TODAS LAS FUNCIONES  conseguir la posicion
 
   if (posicion == -1) // comprobar que sea valido
@@ -537,12 +506,11 @@ int Copiar(EXT_ENTRADA_DIR *directorio,
   int posicionDestino = -1;
 
   // Buscamos la primera entrada libre del directorio.
-  for (int i = 0; i < MAX_FICHEROS; i++)
+  for (int i = 0; i < MAX_FICHEROS && posicionDestino == -1; i++)
   {
     if (directorio[i].dir_inodo == NULL_INODO)
     {
       posicionDestino = i;
-      break;
     }
   }
 
@@ -556,12 +524,11 @@ int Copiar(EXT_ENTRADA_DIR *directorio,
   int inodoDestino = -1;
 
   // Buscamos el primer inodo libre.
-  for (int i = 0; i < MAX_INODOS; i++)
+  for (int i = 0; i < MAX_INODOS && inodoDestino == -1; i++)
   {
     if (ext_bytemaps->bmap_inodos[i] == 0)
     {
       inodoDestino = i;
-      break;
     }
   }
 
@@ -600,13 +567,10 @@ int Copiar(EXT_ENTRADA_DIR *directorio,
   int bloquesDestino[MAX_NUMS_BLOQUE_INODO];
   int bloquesEncontrados = 0;
 
-  for (int i = PRIM_BLOQUE_DATOS; i < MAX_BLOQUES_PARTICION; i++)
+  for (int i = PRIM_BLOQUE_DATOS;
+       i < MAX_BLOQUES_PARTICION && bloquesEncontrados < bloquesNecesarios;
+       i++)
   {
-    if (bloquesEncontrados == bloquesNecesarios)
-    {
-      break;
-    }
-
     if (ext_bytemaps->bmap_bloques[i] == 0)
     {
       bloquesDestino[bloquesEncontrados] = i;
@@ -691,6 +655,42 @@ int Copiar(EXT_ENTRADA_DIR *directorio,
          nombreorigen, nombredestino);
 
   return 0;
+}
+
+
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, // la funcion nos va a servir para guardar los cambios (la información de los inodos y del directorio) que actualicemos en el propio disco, no que se reinciie al repetir el programa, como renombrar un fichro
+                             EXT_BLQ_INODOS *inodos,
+                             FILE *fich)
+{
+  // Nos situamos en el bloque 2 donde estan los inodos, con fseek nos metemos en el fichero
+  fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos los inodos escribiendo
+  fwrite(inodos, SIZE_BLOQUE, 1, fich); // con fwrite escribimos la info en el fichero
+
+  // Nos situamos en el bloque 3 donde esta el directorio
+  fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos las entradas del directorio
+  fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
+}
+
+void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
+{
+  // Nos situamos en el bloque 1, donde están los bytemaps
+  fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos los mapas de bits
+  fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
+}
+
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
+{
+  // Nos situamos en el bloque 0, donde está el superbloque
+  fseek(fich, 0 * SIZE_BLOQUE, SEEK_SET);
+
+  // Guardamos el superbloque
+  fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
 }
 
 void GrabarDatos(EXT_DATOS *memdatos, FILE *fich)
