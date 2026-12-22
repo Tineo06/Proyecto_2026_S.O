@@ -461,7 +461,13 @@ int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
            EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
            char *nombre, FILE *fich)
 {
-
+  // No permitimos borrar el directorio raiz.
+  if (strcmp(nombre, ".") == 0)
+  {
+    printf("ERROR: No se puede borrar el directorio raiz\n");
+    return 1;
+  }
+  
   int posicion = BuscaFich(directorio, inodos, nombre); // HACEMOS LO DE TODAS LAS FUNCIONES  conseguir la posicion
 
   if (posicion == -1) // comprobar que sea valido
@@ -523,7 +529,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio,
     printf("ERROR: No se puede copiar el directorio raiz\n");
     return 1;
   }
-  
+
   // Buscamos la posicion del fichero que queremos copiar.
   int posicionOrigen = BuscaFich(directorio, inodos, nombreorigen);
 
