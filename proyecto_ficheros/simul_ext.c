@@ -142,30 +142,11 @@ int main()
              &ext_bytemaps, &ext_superblock,
              memdatos, argumento1, argumento2, fent);
     }
+    
+    else {
+      printf("ERROR: Comando ilegal [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
+    }
 
-    /*
-    if (strcmp(orden, "dir") == 0)
-    {
-      Directorio(&directorio, &ext_blq_inodos);
-      continue;
-    }
-    ...
-        // Escritura de metadatos en comandos rename, remove, copy
-        Grabarinodosydirectorio(&directorio, &ext_blq_inodos, fent);
-    GrabarByteMaps(&ext_bytemaps, fent);
-    GrabarSuperBloque(&ext_superblock, fent);
-    if (grabardatos)
-      GrabarDatos(&memdatos, fent);
-    grabardatos = 0;
-    // Si el comando es salir se habrán escrito todos los metadatos
-    // faltan los datos y cerrar
-    if (strcmp(orden, "salir") == 0)
-    {
-      GrabarDatos(&memdatos, fent);
-      fclose(fent);
-      return 0;
-    }
-      */
   }
 }
 
@@ -196,7 +177,7 @@ int ComprobarComando(char *strcomando, char *orden, // hacemos el cuerpo de la f
       strcmp(orden, "salir") != 0)
   {
 
-    printf("Comando no valido\n");
+    printf("ERROR: Comando ilegal [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
     return 1;
   }
 
@@ -247,7 +228,6 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup) // Nos permite acceder a un cam
   // Mostramos los datos del superbloque accediendo a sus campos
   // mediante el puntero psup.
   printf("Bloque %u Bytes\n", psup->s_block_size); //%u Sirve para imprimir números enteros sin signo
-  printf("Bloque %u Bytes\n", psup->s_block_size);
   printf("inodos particion = %u\n", psup->s_inodes_count);
   printf("inodos libres = %u\n", psup->s_free_inodes_count);
   printf("Bloques particion = %u\n", psup->s_blocks_count);
